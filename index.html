@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ប្រព័ន្ធ POS & ឃ្លាំង — ហាងសំចាន់</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #0d5d56;
+      --accent: #f59e0b;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, #0f766e, #115e59);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; opacity: 0.92; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      font-family: inherit;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-light:hover { background: rgba(255,255,255,0.26); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #111827; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .search-bar input {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--primary); color: #fff; }
+
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .product-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .product-card:hover { border-color: var(--primary); box-shadow: 0 3px 10px rgba(15,118,110,0.08); }
+    .p-name { font-weight: 600; font-size: 14px; line-height: 1.35; }
+    .p-meta { font-size: 11px; color: var(--muted); }
+    .p-prices { font-size: 12px; display: flex; flex-direction: column; gap: 2px; background: #f8fafc; padding: 6px; border-radius: 6px; }
+    .p-stock { font-size: 12px; font-weight: 600; color: #0f766e; }
+    .p-stock.low { color: #dc2626; }
+    .p-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .cart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cart-list {
+      max-height: 44vh;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .cart-item {
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cart-item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+    .cart-item-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .cart-item-ctrl select, .cart-item-ctrl input {
+      font-family: inherit;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .totals { font-size: 14px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .totals .row { display: flex; justify-content: space-between; }
+    .totals .grand { font-size: 18px; font-weight: 700; color: var(--primary-dark); border-top: 1px solid var(--border); padding-top: 6px; }
+    .customer-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .customer-box input {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    /* Modals & Views */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .sticker-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .sticker {
+      border: 1px dashed #64748b;
+      padding: 8px;
+      text-align: center;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .barcode-fake {
+      font-family: monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      margin: 4px 0;
+      padding: 4px 0;
+      border-top: 2px solid #000;
+      border-bottom: 2px solid #000;
+    }
+    table.inv { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.inv th, table.inv td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    table.inv th { background: #f8fafc; }
+
+    /* Print A4 */
+    #printArea { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        padding: 18mm;
+        font-size: 13px;
+      }
+    }
+    .voice-status {
+      font-size: 12px;
+      color: var(--primary-dark);
+      margin-bottom: 8px;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>ហាងលក់ដុំ និងរាយ សំចាន់</h1>
+      <p>ទូរស័ព្ទ៖ 087 876 164 / 070 969 255 | អ៊ីម៉ែល៖ tthorn477@gmail.com</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn-light" onclick="openInventoryModal()">+ ទំនិញ / ស្តុក</button>
+      <button class="btn-light" onclick="openStickerModal()">ស្ទីកគ័រ Barcode A4</button>
+      <button class="btn-light" onclick="exportJSON()">Export JSON</button>
+      <button class="btn-light" onclick="document.getElementById('importFile').click()">Import JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button class="btn-light" onclick="resetData()">កំណត់ដើមវិញ</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: Product Catalog -->
+    <section class="card">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="ស្វែងរកឈ្មោះទំនិញ ឬ បាញ់ Barcode..." oninput="renderProducts()" onkeydown="handleBarcodeEnter(event)" />
+        <button class="btn-accent" id="voiceBtn" onclick="startVoiceSearch()">🎤 និយាយរក/បញ្ចូល</button>
+      </div>
+      <div class="voice-status" id="voiceStatus"></div>
+      <div class="tabs" id="categoryTabs"></div>
+      <div class="product-grid" id="productGrid"></div>
+    </section>
+
+    <!-- Right: Cart & Checkout -->
+    <aside class="card">
+      <div class="cart-header">
+        <h3 style="margin:0;">កន្ត្រកលក់ (<span id="cartCount">0</span>)</h3>
+        <button class="btn-outline btn-sm" onclick="clearCart()">សម្អាត</button>
+      </div>
+      <div class="customer-box">
+        <input type="text" id="custName" placeholder="ឈ្មោះអតិថិជន" />
+        <input type="text" id="custPhone" placeholder="លេខទូរស័ព្ទ" />
+      </div>
+      <div class="cart-list" id="cartList">
+        <p style="color:var(--muted); text-align:center; padding:24px 0;">មិនទាន់មានទំនិញក្នុងកន្ត្រក</p>
+      </div>
+      <div class="totals">
+        <div class="row"><span>សរុបប្រាក់ដុល្លារ ($)</span><strong id="totalUSD">$0.00</strong></div>
+        <div class="row"><span>សរុបប្រាក់រៀល (1$ = 4,000៛)</span><strong id="totalKHR">0 ៛</strong></div>
+        <div class="row">
+          <span>ប្រាក់ទទួល ($)</span>
+          <input type="number" step="0.01" id="paidInput" style="width:110px; padding:4px 6px; border:1px solid var(--border); border-radius:6px; text-align:right;" oninput="updateChange()" placeholder="0.00" />
+        </div>
+        <div class="row grand"><span>ប្រាក់អាប់ ($)</span><span id="changeUSD">$0.00</span></div>
+      </div>
+      <button class="btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:15px;" onclick="checkoutAndPrint()">រក្សាទុក & ព្រីនបុង A4</button>
+    </aside>
+  </main>
+
+  <!-- Inventory Modal -->
+  <div class="modal-backdrop" id="invModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">បញ្ជីស្តុក និងបន្ថែមទំនិញថ្មី</h3>
+        <button class="btn-outline btn-sm" onclick="closeModal('invModal')">បិទ</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:8px; margin-bottom:14px; background:#f8fafc; padding:10px; border-radius:8px;">
+        <input id="nName" placeholder="ឈ្មោះទំនិញ" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nCat" placeholder="ប្រភេទ (ឧ. ភេសជ្ជៈ)" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nUnit" placeholder="ខ្នាតធំ (កេស/យួរ)" value="កេស" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nPerUnit" type="number" placeholder="ចំនួនរាយក្នុង១ខ្នាត" value="24" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nStock" type="number" placeholder="ស្តុក" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nCost" type="number" step="0.01" placeholder="ថ្លៃដើម ($)" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nWholesale" type="number" step="0.01" placeholder="បោះដុំ ($)" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nRetail" type="number" step="0.01" placeholder="លក់រាយ/១ ($)" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nBarcodeCase" placeholder="Barcode កេស/យួរ" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <input id="nBarcodeUnit" placeholder="Barcode ដប/កំប៉ុង" style="padding:6px; border:1px solid var(--border); border-radius:6px;" />
+        <button class="btn-primary" onclick="addProduct()">+ បន្ថែមទំនិញ</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="inv" id="invTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barcode Sticker A4 Modal -->
+  <div class="modal-backdrop" id="stickerModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">ព្រីនស្ទីកគ័រ Barcode A4</h3>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary btn-sm" onclick="printStickers()">ព្រីន A4</button>
+          <button class="btn-outline btn-sm" onclick="closeModal('stickerModal')">បិទ</button>
+        </div>
+      </div>
+      <div class="sticker-grid" id="stickerGrid"></div>
+    </div>
+  </div>
+
+  <!-- Print Area -->
+  <div id="printArea"></div>
+
+  <script>
+    const RATE_KHR = 4000;
+    const STORAGE_KEY = 'samchan_pos_v15_data';
+
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: 'ភេសជ្ជៈបូស្រង (Boostrong)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 44, cost: 7.20, wholesale: 7.40, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 2, name: 'ស្រាបៀរ Ganzberg (330ml)', category: 'ស្រាបៀរ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 497, cost: 7.75, wholesale: 7.90, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 3, name: 'ភេសជ្ជៈ Idol (330ml)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 251, cost: 7.00, wholesale: 7.20, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 4, name: 'ស្រាបៀរ Hanuman Premium Lite (330ml)', category: 'ស្រាបៀរ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 140, cost: 7.30, wholesale: 7.50, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 5, name: 'ភេសជ្ជៈប៉ូវកម្លាំង ដាស (Dash)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 420, cost: 7.60, wholesale: 7.80, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 6, name: 'ភេសជ្ជៈ King Kong ថ្មី (250ml)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 500, cost: 7.60, wholesale: 7.90, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 7, name: 'ស្រាបៀរកម្ពុជា (Cambodia Beer 330ml)', category: 'ស្រាបៀរ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 1157, cost: 7.30, wholesale: 7.50, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 8, name: 'ទឹកសុទ្ធកម្ពុជា 1500ml', category: 'ទឹកសុទ្ធ', unit: 'កេស', subUnit: 'ដប', perUnit: 12, stock: 85, cost: 3.30, wholesale: 3.50, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 9, name: 'ភេសជ្ជៈត្រាហ្គន (Dragon Energy 250ml)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 31, cost: 11.50, wholesale: 11.70, retail: 0.65, barcodeCase: '', barcodeUnit: '' },
+      { id: 10, name: 'ភេសជ្ជៈគ្រុឌ (Krud Energy 250ml)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 94, cost: 8.80, wholesale: 9.00, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 11, name: 'ស្រាបៀរ វឌ្ឍនៈ (Vattanac Beer 330ml)', category: 'ស្រាបៀរ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 4, cost: 10.80, wholesale: 11.00, retail: 0.60, barcodeCase: '', barcodeUnit: '' },
+      { id: 12, name: 'V Cola 330ml (Vattanac)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'កំប៉ុង', perUnit: 24, stock: 60, cost: 7.65, wholesale: 8.00, retail: 0.50, barcodeCase: '', barcodeUnit: '' },
+      { id: 13, name: 'V Cola ដប (Vattanac)', category: 'ភេសជ្ជៈ', unit: 'កេស', subUnit: 'ដប', perUnit: 24, stock: 37, cost: 4.50, wholesale: 4.90, retail: 0.35, barcodeCase: '', barcodeUnit: '' },
+      { id: 14, name: 'គ្រុឌសូដា រសជាតិប៊្លូប៊ឺរី (Krud Soda Blueberry 1L)', category: 'ភេសជ្ជៈ', unit: 'យួរ', subUnit: 'ដប', perUnit: 6, stock: 4, cost: 3.00, wholesale: 3.20, retail: 0.60, barcodeCase: 'KSB-6PACK', barcodeUnit: '8848889992496' },
+      { id: 15, name: 'គ្រុឌសូដា រសជាតិទំពាំងបាយជូរ (Krud Soda Grape 1L)', category: 'ភេសជ្ជៈ', unit: 'យួរ', subUnit: 'ដប', perUnit: 6, stock: 4, cost: 3.00, wholesale: 3.20, retail: 0.60, barcodeCase: 'KSG-6PACK', barcodeUnit: '8848889992502' },
+      { id: 16, name: 'គ្រុឌសូដា រសជាតិក្រូច (Krud Soda Orange 1L)', category: 'ភេសជ្ជៈ', unit: 'យួរ', subUnit: 'ដប', perUnit: 6, stock: 5, cost: 3.00, wholesale: 3.20, retail: 0.60, barcodeCase: 'KSO-6PACK', barcodeUnit: '8848889992472' },
+      { id: 17, name: 'IZE Mixed Fruits 1.5L', category: 'ភេសជ្ជៈ', unit: 'យួរ', subUnit: 'ដប', perUnit: 6, stock: 25, cost: 3.70, wholesale: 3.90, retail: 0.75, barcodeCase: '8847100741714', barcodeUnit: '' },
+      { id: 18, name: 'ប្រេងឆា ៥ លីត្រ (Chip Mong Cooking Oil 5L)', category: 'គ្រឿងទេស', unit: 'កេស', subUnit: 'ដប', perUnit: 4, stock: 31, cost: 29.00, wholesale: 29.30, retail: 7.33, barcodeCase: '18847113850073', barcodeUnit: '8847113850076' }
+    ];
+
+    let products = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(DEFAULT_PRODUCTS);
+    let cart = [];
+    let activeCat = 'ទាំងអស់';
+
+    function saveProducts() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    }
+
+    function fmtUSD(n) { return '$' + Number(n || 0).toFixed(2); }
+    function fmtKHR(n) { return Math.round(Number(n || 0) * RATE_KHR).toLocaleString('en-US') + ' ៛'; }
+
+    function renderCategories() {
+      const cats = ['ទាំងអស់', ...new Set(products.map(p => p.category))];
+      document.getElementById('categoryTabs').innerHTML = cats.map(c =>
+        `<div class="tab ${activeCat === c ? 'active' : ''}" onclick="activeCat='${c}';renderCategories();renderProducts();">${c}</div>`
+      ).join('');
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = activeCat === 'ទាំងអស់' || p.category === activeCat;
+        const matchQ = !q ||
+          p.name.toLowerCase().includes(q) ||
+          (p.barcodeCase || '').toLowerCase().includes(q) ||
+          (p.barcodeUnit || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const grid = document.getElementById('productGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<p style="color:var(--muted);">រកមិនឃើញទំនិញ "${q}"</p>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(p => `
+        <div class="product-card">
+          <div>
+            <div class="p-name">${p.name}</div>
+            <div class="p-meta">${p.unit} (${p.perUnit} ${p.subUnit}) ${p.barcodeCase ? '• ' + p.barcodeCase : ''} ${p.barcodeUnit ? '• ' + p.barcodeUnit : ''}</div>
+          </div>
+          <div class="p-prices">
+            <div>បោះដុំ: <strong>${fmtUSD(p.wholesale)}</strong> / ${p.unit}</div>
+            <div>រាយ: <strong>${fmtUSD(p.retail)}</strong> / ${p.subUnit}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="p-stock ${p.stock <= 5 ? 'low' : ''}">ស្តុក: ${p.stock} ${p.unit}</span>
+          </div>
+          <div class="p-actions">
+            <button class="btn-primary btn-sm" onclick="addToCart(${p.id}, 'case')">+ 1 ${p.unit}</button>
+            <button class="btn-outline btn-sm" onclick="addToCart(${p.id}, 'unit')">+ 1 ${p.subUnit}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function handleBarcodeEnter(e) {
+      if (e.key !== 'Enter') return;
+      const code = e.target.value.trim().toLowerCase();
+      if (!code) return;
+      const byCase = products.find(p => (p.barcodeCase || '').toLowerCase() === code);
+      if (byCase) { addToCart(byCase.id, 'case'); e.target.value = ''; renderProducts(); return; }
+      const byUnit = products.find(p => (p.barcodeUnit || '').toLowerCase() === code);
+      if (byUnit) { addToCart(byUnit.id, 'unit'); e.target.value = ''; renderProducts(); return; }
+    }
+
+    function addToCart(productId, mode = 'case') {
+      const p = products.find(x => x.id === productId);
+      if (!p) return;
+      const existing = cart.find(c => c.id === productId && c.mode === mode);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: p.id,
+          name: p.name,
+          mode,
+          unitLabel: mode === 'case' ? p.unit : p.subUnit,
+          price: mode === 'case' ? p.wholesale : p.retail,
+          qty: 1
+        });
+      }
+      renderCart();
+    }
+
+    function changeCartMode(index, newMode) {
+      const item = cart[index];
+      const p = products.find(x => x.id === item.id);
+      item.mode = newMode;
+      item.unitLabel = newMode === 'case' ? p.unit : p.subUnit;
+      item.price = newMode === 'case' ? p.wholesale : p.retail;
+      renderCart();
+    }
+
+    function updateCartQty(index, val) {
+      const q = Math.max(1, parseInt(val, 10) || 1);
+      cart[index].qty = q;
+      renderCart();
+    }
+
+    function removeCartItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function getTotalUSD() {
+      return cart.reduce((s, i) => s + i.price * i.qty, 0);
+    }
+
+    function renderCart() {
+      document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
+      const el = document.getElementById('cartList');
+      if (!cart.length) {
+        el.innerHTML = `<p style="color:var(--muted); text-align:center; padding:24px 0;">មិនទាន់មានទំនិញក្នុងកន្ត្រក</p>`;
+      } else {
+        el.innerHTML = cart.map((item, idx) => {
+          const p = products.find(x => x.id === item.id);
+          return `
+            <div class="cart-item">
+              <div class="cart-item-top">
+                <span>${item.name}</span>
+                <span>${fmtUSD(item.price * item.qty)}</span>
+              </div>
+              <div class="cart-item-ctrl">
+                <select onchange="changeCartMode(${idx}, this.value)">
+                  <option value="case" ${item.mode === 'case' ? 'selected' : ''}>${p.unit} (${fmtUSD(p.wholesale)})</option>
+                  <option value="unit" ${item.mode === 'unit' ? 'selected' : ''}>${p.subUnit} (${fmtUSD(p.retail)})</option>
+                </select>
+                <div style="display:flex; align-items:center; gap:4px;">
+                  <button class="btn-outline btn-sm" onclick="updateCartQty(${idx}, ${item.qty - 1})">-</button>
+                  <input type="number" min="1" value="${item.qty}" style="width:52px; text-align:center;" onchange="updateCartQty(${idx}, this.value)" />
+                  <button class="btn-outline btn-sm" onclick="updateCartQty(${idx}, ${item.qty + 1})">+</button>
+                  <button class="btn-danger btn-sm" onclick="removeCartItem(${idx})">×</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      const total = getTotalUSD();
+      document.getElementById('totalUSD').textContent = fmtUSD(total);
+      document.getElementById('totalKHR').textContent = fmtKHR(total);
+      updateChange();
+    }
+
+    function updateChange() {
+      const total = getTotalUSD();
+      const paid = parseFloat(document.getElementById('paidInput').value) || 0;
+      document.getElementById('changeUSD').textContent = fmtUSD(Math.max(0, paid - total));
+    }
+
+    function checkoutAndPrint() {
+      if (!cart.length) { alert('សូមជ្រើសទំនិញដាក់ក្នុងកន្ត្រកជាមុន!'); return; }
+      const total = getTotalUSD();
+      const paid = parseFloat(document.getElementById('paidInput').value) || total;
+      const custName = document.getElementById('custName').value.trim() || 'អតិថិជនទូទៅ';
+      const custPhone = document.getElementById('custPhone').value.trim() || '-';
+      const now = new Date().toLocaleString('km-KH');
+
+      // Deduct stock
+      cart.forEach(item => {
+        const p = products.find(x => x.id === item.id);
+        if (!p) return;
+        if (item.mode === 'case') p.stock = Math.max(0, Number((p.stock - item.qty).toFixed(2)));
+        else p.stock = Math.max(0, Number((p.stock - item.qty / p.perUnit).toFixed(2)));
+      });
+      saveProducts();
+      renderProducts();
+
+      const rows = cart.map((i, idx) => `
+        <tr>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${idx + 1}</td>
+          <td style="border:1px solid #000; padding:6px;">${i.name}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:center;">${i.qty} ${i.unitLabel}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:right;">${fmtUSD(i.price)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:right;">${fmtUSD(i.price * i.qty)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('printArea').innerHTML = `
+        <div style="text-align:center; margin-bottom:14px;">
+          <h2 style="margin:0;">ហាងលក់ដុំ និងរាយ សំចាន់</h2>
+          <p style="margin:4px 0;">ទូរស័ព្ទ៖ 087 876 164 / 070 969 255 | អ៊ីម៉ែល៖ tthorn477@gmail.com</p>
+          <h3 style="margin:8px 0 0; text-decoration:underline;">វិក្កយបត្រ (INVOICE)</h3>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+          <div><strong>អតិថិជន៖</strong> ${custName}<br/><strong>ទូរស័ព្ទ៖</strong> ${custPhone}</div>
+          <div style="text-align:right;"><strong>កាលបរិច្ឆេទ៖</strong> ${now}</div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+          <thead>
+            <tr style="background:#f1f5f9;">
+              <th style="border:1px solid #000; padding:6px;">ល.រ</th>
+              <th style="border:1px solid #000; padding:6px; text-align:left;">ឈ្មោះទំនិញ</th>
+              <th style="border:1px solid #000; padding:6px;">បរិមាណ</th>
+              <th style="border:1px solid #000; padding:6px; text-align:right;">តម្លៃរាយ</th>
+              <th style="border:1px solid #000; padding:6px; text-align:right;">សរុប</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="text-align:right; font-size:15px;">
+          <div><strong>សរុប ($)៖ ${fmtUSD(total)}</strong></div>
+          <div><strong>សរុប (៛)៖ ${fmtKHR(total)}</strong></div>
+          <div>ប្រាក់ទទួល៖ ${fmtUSD(paid)} | ប្រាក់អាប់៖ ${fmtUSD(Math.max(0, paid - total))}</div>
+        </div>
+        <p style="text-align:center; margin-top:26px;">សូមអរគុណចំពោះការគាំទ្រ!</p>
+      `;
+      window.print();
+      clearCart();
+      document.getElementById('paidInput').value = '';
+    }
+
+    // Inventory modal
+    function openInventoryModal() {
+      renderInvTable();
+      document.getElementById('invModal').classList.add('open');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function renderInvTable() {
+      document.getElementById('invTable').innerHTML = `
+        <thead><tr><th>ឈ្មោះ</th><th>ប្រភេទ</th><th>ស្តុក</th><th>ថ្លៃដើម</th><th>បោះដុំ</th><th>រាយ</th><th>Barcode កេស/ដប</th></tr></thead>
+        <tbody>${products.map(p => `
+          <tr>
+            <td>${p.name}</td>
+            <td>${p.category}</td>
+            <td>${p.stock} ${p.unit}</td>
+            <td>${fmtUSD(p.cost)}</td>
+            <td>${fmtUSD(p.wholesale)}</td>
+            <td>${fmtUSD(p.retail)}</td>
+            <td style="font-size:11px;">${p.barcodeCase || '-'} / ${p.barcodeUnit || '-'}</td>
+          </tr>`).join('')}</tbody>
+      `;
+    }
+    function addProduct() {
+      const name = document.getElementById('nName').value.trim();
+      if (!name) return alert('សូមបញ្ចូលឈ្មោះទំនិញ!');
+      products.push({
+        id: Date.now(),
+        name,
+        category: document.getElementById('nCat').value.trim() || 'ទូទៅ',
+        unit: document.getElementById('nUnit').value.trim() || 'កេស',
+        subUnit: 'ដប',
+        perUnit: parseInt(document.getElementById('nPerUnit').value, 10) || 1,
+        stock: parseFloat(document.getElementById('nStock').value) || 0,
+        cost: parseFloat(document.getElementById('nCost').value) || 0,
+        wholesale: parseFloat(document.getElementById('nWholesale').value) || 0,
+        retail: parseFloat(document.getElementById('nRetail').value) || 0,
+        barcodeCase: document.getElementById('nBarcodeCase').value.trim(),
+        barcodeUnit: document.getElementById('nBarcodeUnit').value.trim()
+      });
+      saveProducts();
+      renderCategories();
+      renderProducts();
+      renderInvTable();
+      document.getElementById('nName').value = '';
+    }
+
+    // Stickers A4
+    function openStickerModal() {
+      const items = products.filter(p => p.barcodeCase || p.barcodeUnit);
+      document.getElementById('stickerGrid').innerHTML = items.map(p => `
+        <div class="sticker">
+          <div><strong>${p.name}</strong></div>
+          <div>${fmtUSD(p.wholesale)} / ${p.unit}</div>
+          <div class="barcode-fake">${p.barcodeCase || p.barcodeUnit}</div>
+        </div>
+      `).join('');
+      document.getElementById('stickerModal').classList.add('open');
+    }
+    function printStickers() {
+      const html = document.getElementById('stickerGrid').outerHTML;
+      document.getElementById('printArea').innerHTML = `<h3 style="text-align:center;">ស្ទីកគ័រ Barcode A4 — ហាងសំចាន់</h3>${html}`;
+      window.print();
+    }
+
+    // Backup Export / Import JSON
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(products, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const d = new Date().toISOString().slice(0, 10);
+      a.download = `samchan_pos_backup_${d}.json`;
+      a.click();
+    }
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data)) {
+            products = data;
+            saveProducts();
+            renderCategories();
+            renderProducts();
+            alert('នាំចូលទិន្នន័យជោគជ័យ!');
+          } else {
+            alert('ទម្រង់ឯកសារ JSON មិនត្រឹមត្រូវ។');
+          }
+        } catch (err) {
+          alert('មិនអាចអានឯកសារ JSON បានទេ។');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+    function resetData() {
+      if (!confirm('តើបងពិតជាចង់កំណត់ទិន្នន័យទៅដើមវិញមែនទេ?')) return;
+      products = structuredClone(DEFAULT_PRODUCTS);
+      saveProducts();
+      renderCategories();
+      renderProducts();
+    }
+
+    // Voice POS (Web Speech API)
+    function startVoiceSearch() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const status = document.getElementById('voiceStatus');
+      if (!SR) {
+        status.textContent = 'Browser នេះមិនគាំទ្រ Voice Search ទេ (សូមប្រើ Chrome ឬ Edge)។';
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'km-KH';
+      rec.interimResults = false;
+      status.textContent = 'កំពុងស្តាប់... សូមនិយាយឈ្មោះទំនិញ';
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        status.textContent = `បានស្តាប់៖ "${text}"`;
+        document.getElementById('searchInput').value = text;
+        renderProducts();
+      };
+      rec.onerror = () => { status.textContent = 'មិនអាចស្តាប់សំឡេងបានទេ សូមសាកម្តងទៀត។'; };
+      rec.start();
+    }
+
+    renderCategories();
+    renderProducts();
+  </script>
+</body>
+</html>
